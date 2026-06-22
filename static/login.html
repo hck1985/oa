@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录 — OA 审批</title>
+    <link rel="stylesheet" href="/static/css/apple.css">
+</head>
+<body class="login-page">
+
+    <nav class="nav-bar">
+        <a href="/" class="nav-brand">OA</a>
+        <div class="nav-links">
+            <a href="/" class="active">登录</a>
+        </div>
+    </nav>
+
+    <div class="login-hero">
+        <div class="logo">审批，化繁为简。</div>
+        <p class="tagline">高效、清晰、值得信赖的办公自动化体验。</p>
+
+        <div class="login-card">
+            <h2>登录账户</h2>
+            <div class="error-banner" id="errorMsg"></div>
+
+            <div class="form-group">
+                <label for="username">账号</label>
+                <input class="form-input" type="text" id="username"
+                       placeholder="请输入账号" autocomplete="username">
+            </div>
+            <div class="form-group">
+                <label for="password">密码</label>
+                <input class="form-input" type="password" id="password"
+                       placeholder="请输入密码" autocomplete="current-password"
+                       onkeydown="if(event.key==='Enter') doLogin()">
+            </div>
+
+            <button class="btn btn-primary" id="loginBtn" style="width:100%;padding:14px;"
+                    onclick="doLogin()">登录</button>
+
+            <div class="hint-box">
+                测试阶段所有账号密码均为 <strong>123456</strong><br>
+                管理员 admin · 经理 jingli · 财务 caiwu<br>
+                员工 zhangsan · lisi
+            </div>
+        </div>
+    </div>
+
+    <footer class="site-footer">Copyright © 2026 OA 审批系统</footer>
+
+    <script>
+        if (sessionStorage.getItem('currentUser')) {
+            location.href = '/index.html';
+        }
+
+        async function doLogin() {
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+            const errorEl = document.getElementById('errorMsg');
+            const btn = document.getElementById('loginBtn');
+
+            errorEl.style.display = 'none';
+            if (!username || !password) {
+                errorEl.textContent = '请输入账号和密码';
+                errorEl.style.display = 'block';
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = '登录中…';
+
+            try {
+                const res = await fetch('/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password }),
+                });
+                const data = await res.json();
+
+                if (res.ok) {
+                    sessionStorage.setItem('currentUser', data.user.real_name || data.user.username);
+                    sessionStorage.setItem('userRole', data.user.role || 'employee');
+                    location.href = '/index.html';
+                } else {
+                    errorEl.textContent = data.detail || '账号或密码错误';
+                    errorEl.style.display = 'block';
+                }
+            } catch {
+                errorEl.textContent = '无法连接服务器，请确认后端已启动';
+                errorEl.style.display = 'block';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '登录';
+            }
+        }
+    </script>
+</body>
+</html>
